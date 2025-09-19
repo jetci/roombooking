@@ -1,0 +1,5 @@
+{
+  "name": "Meeting Room Booking System",
+  "description": "A single-page application for finding and booking meeting rooms, built with React and Tailwind CSS. It features role-based access for users and administrators, with all data managed locally in the browser.",
+  "requestFramePermissions": []
+}
