@@ -1,32 +1,38 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAppContext } from './AppContext';
-import { useAuth } from '../hooks/useApi';
+import { useAuth } from '../hooks/useAuth'; // Import the new useAuth hook
 import Captcha from './Captcha';
 import { Role } from '../types';
+import { useAppContext } from './AppContext'; // Keep useAppContext for translation (t)
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
-  const { state, t } = useAppContext();
-  const { login, loading, error: authError } = useAuth();
+  const { t } = useAppContext(); // Only use useAppContext for translation
+  const { login, quickLogin, logout, getCurrentUser } = useAuth(); // Use the new useAuth hook
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null); // Local error state for Login component
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null); // Clear previous errors
 
     if (!isCaptchaVerified) {
+      setError(t.auth.error.captchaRequired); // Set error if captcha not verified
       return;
     }
     
     const success = await login(email, password);
     if (success) {
       navigate('/dashboard');
+    } else {
+      setError(t.auth.error.invalidCredentials); // Assuming login returns false on failure
     }
   };
   
-  const handleQuickLogin = (role: Role) => {
+  const handleQuickLogin = async (role: Role) => {
+    setError(null); // Clear previous errors
     const credentials: { [key in Role]?: { email: string, password: string } } = {
       [Role.ADMIN]: { email: 'admin@example.com', password: 'password' },
       [Role.STAFF]: { email: 'staff@example.com', password: 'password' },
@@ -39,13 +45,12 @@ const Login: React.FC = () => {
         return;
     }
     
-    const user = state.users.find(u => u.email === creds.email && u.password === creds.password);
-
-    if (user) {
-      dispatch({ type: 'LOGIN', payload: user });
+    // Assuming quickLogin in useAuth can handle finding the user by credentials
+    const success = await quickLogin(creds.email, creds.password); // Modify quickLogin in useAuth to accept email/password
+    if (success) {
       navigate('/dashboard');
     } else {
-      setError(`Could not find demo user for role: ${role}`);
+      setError(`Could not quick login for role: ${role}`);
     }
   };
 
@@ -58,8 +63,8 @@ const Login: React.FC = () => {
           </h2>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {authError && <div className="p-3 bg-red-100 text-red-700 rounded-md">{authError}</div>}
-          {!isCaptchaVerified && <div className="p-3 bg-yellow-100 text-yellow-700 rounded-md">{t.auth.error.captchaRequired}</div>}
+          {error && <div className="p-3 bg-red-100 text-red-700 rounded-md">{error}</div>}
+          {!isCaptchaVerified && !error && <div className="p-3 bg-yellow-100 text-yellow-700 rounded-md">{t.auth.error.captchaRequired}</div>}
           <div className="rounded-md shadow-sm -space-y-px">
             <div>
               <label htmlFor="email-address" className="sr-only">{t.auth.emailPlaceholder}</label>
@@ -96,10 +101,10 @@ const Login: React.FC = () => {
           <div>
             <button
               type="submit"
-              disabled={loading || !isCaptchaVerified}
+              disabled={!isCaptchaVerified}
               className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'กำลังเข้าสู่ระบบ...' : t.auth.signIn}
+              {t.auth.signIn}
             </button>
           </div>
         </form>
